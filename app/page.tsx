@@ -4,10 +4,13 @@ import { db } from '@/lib/db';
 import { getMenu } from '@/lib/menu';
 import { Brand } from '@/components/ui';
 import { PublicMenu } from '@/components/public-menu';
+import { browserDemoEnabled } from '@/lib/demo-mode';
+import { browserMenu } from '@/lib/browser-demo';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
+  if (browserDemoEnabled()) return <PublicMenu data={browserMenu('kedai-senja', true)!} demo browserDemo />;
   const demo = process.env.DEMO_MODE === 'true' ? await getMenu('kedai-senja', undefined, true) : null;
   if (demo) return <PublicMenu data={demo} demo />;
   const businesses = await db.business.findMany({

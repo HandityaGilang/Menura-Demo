@@ -9,46 +9,7 @@ function password(value) {
 }
 
 const photo = key => '/assets/food/' + key + '.webp';
-const pick = (id, label, price = 0) => ({ id, label, price });
-const sizes = [pick('regular', 'Reguler'), pick('large', 'Besar', 6000)];
-
-const businesses = [
-  {
-    slug: 'kedai-senja', name: 'Kedai Senja', tagline: 'Kopi yang akrab, masakan yang bikin pulang.',
-    location: 'Cipete, Jakarta Selatan', hours: 'Setiap hari, 08.00–22.00 WIB',
-    logo: '/assets/brand/senja.svg', template: 'EDITORIAL', accent: '#aa402c',
-    menu: [
-      ['Kopi', 'coffee', 'Es Kopi Susu Senja', 'Espreso, susu segar, dan gula aren asli.', 'kopi', 28000, sizes, [pick('shot', 'Ekstra espreso', 6000), pick('oat', 'Susu oat', 8000)]],
-      ['Makanan', 'meal', 'Nasi Ayam Sambal Matah', 'Ayam panggang, telur, dan sambal matah segar.', 'ayam', 45000, [pick('normal', 'Pedas normal'), pick('extra', 'Ekstra pedas')], [pick('egg', 'Telur tambahan', 7000)]],
-      ['Non-kopi', 'drink', 'Es Matcha Latte', 'Matcha Jepang yang lembut dengan susu segar.', 'matcha', 34000, sizes, [pick('oat', 'Susu oat', 8000)]],
-      ['Camilan', 'snack', 'Roti Panggang Srikaya', 'Brioche panggang dengan selai srikaya dan mentega.', 'toast', 26000],
-      ['Non-kopi', 'drink', 'Es Leci Soda', 'Leci utuh, jeruk nipis, dan soda dingin.', 'lychee', 29000]
-    ],
-    promo: ['Teman Sore', 'Waktu terbaik untuk menyeruput Es Kopi Susu Senja.']
-  },
-  {
-    slug: 'komorebi', name: 'Komorebi', tagline: 'Teh, nasi hangat, dan jeda sejenak.',
-    location: 'Dago, Bandung', hours: 'Selasa–Minggu, 10.00–20.00 WIB',
-    logo: '/assets/brand/komorebi.svg', template: 'JAPANESE', accent: '#405540', cover: photo('matcha'),
-    menu: [
-      ['Teh Jepang', 'drink', 'Iced Uji Matcha', 'Matcha Uji, susu segar, dan es batu.', 'matcha', 38000, sizes],
-      ['Hidangan nasi', 'meal', 'Nasi Ayam Panggang', 'Ayam dengan nasi, telur, dan sambal.', 'ayam', 49000],
-      ['Roti', 'snack', 'Shokupan Srikaya', 'Roti susu panggang dengan srikaya.', 'toast', 28000]
-    ],
-    promo: ['Waktu minum teh', 'Temukan kelembutan matcha Uji.']
-  },
-  {
-    slug: 'kantin-ceria', name: 'Kantin Ceria', tagline: 'Makan enak, minum segar, hati ceria!',
-    location: 'Kotabaru, Yogyakarta', hours: 'Senin–Sabtu, 11.00–21.00 WIB',
-    logo: '/assets/brand/ceria.svg', template: 'PLAYFUL', accent: '#762c67', cover: photo('lychee'),
-    menu: [
-      ['Minuman', 'drink', 'Leci Pop!', 'Soda leci dan jeruk nipis yang menyegarkan.', 'lychee', 22000, sizes],
-      ['Makanan', 'meal', 'Ayam Matah Komplet', 'Nasi hangat, ayam berbumbu, dan sambal matah.', 'ayam', 32000],
-      ['Camilan', 'snack', 'Roti Srikaya Lumer', 'Roti tebal, selai srikaya, dan mentega.', 'toast', 18000]
-    ],
-    promo: ['Segarnya Leci Pop!', 'Soda dingin dengan buah leci utuh.']
-  }
-];
+const businesses = require('./demo-data.json');
 
 async function user(email, name, role, businessId, secret) {
   await db.user.upsert({

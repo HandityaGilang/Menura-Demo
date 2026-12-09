@@ -29,8 +29,8 @@ export function PaymentPicker({ value, disabled, onChange }: {
   </fieldset>;
 }
 
-export function DemoPayment({ order, qrImage, enabled, busy, error, onPay }: {
-  order: Order; qrImage?: string; enabled: boolean; busy: boolean; error: string; onPay: () => void;
+export function DemoPayment({ order, qrImage, enabled, busy, error, onPay, browserDemo }: {
+  order: Order; qrImage?: string; enabled: boolean; busy: boolean; error: string; onPay: () => void; browserDemo?: boolean;
 }) {
   const Icon = icons[order.paymentMethod];
   return <section className="panel demo-payment" aria-labelledby="demo-payment-title">
@@ -49,7 +49,8 @@ export function DemoPayment({ order, qrImage, enabled, busy, error, onPay }: {
     {order.paymentMethod === 'EWALLET' && <div className="payment-reference">
       <small>Dompet digital demo</small><strong>Referensi #{order.code}</strong>
     </div>}
-    <p className="muted">Dana Anda tidak akan terpotong. Setelah simulasi berhasil, pesanan masuk ke dapur.</p>
+    <p className="muted">{browserDemo ? 'Pembayaran ini hanya simulasi dan statusnya tersimpan di browser ini.'
+      : 'Dana Anda tidak akan terpotong. Setelah simulasi berhasil, pesanan masuk ke dapur.'}</p>
     {enabled ? <button type="button" className="primary" disabled={busy} onClick={onPay}>
       <Check size={17} />{busy ? 'Memproses simulasi…' : 'Simulasikan pembayaran'}
     </button> : <p className="inline-alert">Simulasi pembayaran sedang tidak tersedia.</p>}

@@ -6,14 +6,15 @@ import { ArrowLeft, Check, Circle, Clock3, ReceiptText, Wallet } from 'lucide-re
 import { awaitingPayment, idr, paymentLabels, statusLabels, statuses, timeLabel, type Order } from '@/lib/shared';
 import { api, Brand } from './ui';
 import { DemoPayment } from './payment';
+import { saveBrowserOrder } from '@/lib/browser-demo';
 
-export function Tracking({ initial, token, justCreated, business, paymentEnabled, qrImage }: {
+export function Tracking({ initial, token, justCreated, business, paymentEnabled, qrImage, browserDemo }: {
   initial: Order; token: string; justCreated: boolean; business: { name: string; slug: string };
-  paymentEnabled: boolean; qrImage?: string;
+  paymentEnabled: boolean; qrImage?: string; browserDemo?: boolean;
 }) {
   const [order, setOrder] = useState(initial);
   const [connected, setConnected] = useState(true);
-  const [menuPath, setMenuPath] = useState('/menu/' + business.slug);
+  const [menuPath, setMenuPath] = useState((browserDemo ? '/demo/menu/' : '/menu/') + business.slug);
   const [paying, setPaying] = useState(false);
   const [paymentError, setPaymentError] = useState('');
   useEffect(() => {
@@ -21,6 +22,7 @@ export function Tracking({ initial, token, justCreated, business, paymentEnabled
     if (saved === '/' || saved === '/demo/menu/' + business.slug || saved?.startsWith('/menu/' + business.slug + '?meja=')) setMenuPath(saved);
   }, [business.slug]);
   useEffect(() => {
+    if (browserDemo) return;
     const live = new EventSource('/api/track/' + token);
     live.onopen = () => setConnected(true);
     live.onerror = () => setConnected(false);
@@ -30,7 +32,7 @@ export function Tracking({ initial, token, justCreated, business, paymentEnabled
       if (['COMPLETED', 'CANCELLED'].includes(next.status)) live.close();
     };
     return () => live.close();
-  }, [token]);
+  }, [token, browserDemo]);
   const events = order.events ?? [];
   const steps = order.status === 'CANCELLED' ? events.map(event => event.status) : statuses.filter(status => status !== 'CANCELLED');
   const unpaid = awaitingPayment(order) && order.status !== 'CANCELLED';
@@ -39,11 +41,25 @@ export function Tracking({ initial, token, justCreated, business, paymentEnabled
     setPaying(true);
     setPaymentError('');
     try {
+      if (browserDemo) {
+        setOrder(saveBrowserOrder(business.slug, { ...order, paymentSimulatedAt: new Date().toISOString() }));
+        return;
+      }
       const result = await api<{ paymentSimulatedAt: string }>('/api/track/' + token + '/payment', 'POST');
       setOrder(current => ({ ...current, paymentSimulatedAt: result.paymentSimulatedAt }));
     } catch (error) {
       setPaymentError(error instanceof Error ? error.message : 'Simulasi pembayaran gagal. Coba lagi.');
     } finally { setPaying(false); }
+  }
+
+  function advanceDemo() {
+    const status = statuses[statuses.indexOf(order.status) + 1];
+    if (!status || status === 'CANCELLED') return;
+    try {
+      setOrder(saveBrowserOrder(business.slug, { ...order, status,
+        events: [...events, { status, createdAt: new Date().toISOString() }] }));
+      setPaymentError('');
+    } catch { setPaymentError('Status simulasi tidak dapat disimpan di browser.'); }
   }
 
   return <>
@@ -56,8 +72,9 @@ export function Tracking({ initial, token, justCreated, business, paymentEnabled
         <p>{business.name} · Meja {order.tableLabel}</p>
         <strong>#{order.code}</strong>
       </div>
+      {browserDemo && <p className="inline-alert">Simulasi di browser · {order.id === 'sample' ? 'Contoh pesanan' : 'Pesanan tersimpan di perangkat ini'}</p>}
       {!connected && <p className="inline-alert" role="status">Menyambungkan ulang pembaruan pesanan…</p>}
-      {unpaid && <DemoPayment order={order} qrImage={qrImage} enabled={paymentEnabled} busy={paying} error={paymentError} onPay={pay} />}
+      {unpaid && <DemoPayment order={order} qrImage={qrImage} enabled={paymentEnabled} busy={paying} error={paymentError} onPay={pay} browserDemo={browserDemo} />}
       {order.paymentSimulatedAt && <p className="form-success inline-icon" role="status">
         <Check size={16} /> {paymentLabels[order.paymentMethod]} · Simulasi pembayaran berhasil
       </p>}
@@ -71,6 +88,9 @@ export function Tracking({ initial, token, justCreated, business, paymentEnabled
             </li>;
           })}
         </ol>
+        {browserDemo && !['COMPLETED', 'CANCELLED'].includes(order.status) &&
+          <button type="button" className="secondary" onClick={advanceDemo}>Simulasikan status berikutnya</button>}
+        {!unpaid && paymentError && <p className="form-error" role="alert">{paymentError}</p>}
       </section>}
       <section className="panel"><h2>Ringkasan</h2>
         {order.items.map((item, index) => <div className="cart-line" key={index}><div><strong>{item.quantity} × {item.name}</strong>

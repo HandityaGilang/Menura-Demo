@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { demoBusinesses, findDemoBusiness } from '@/lib/demo';
 import { Brand, scrollScreen, Sheet } from './ui';
 
-export function DemoControls({ compact = false }: { compact?: boolean }) {
+export function DemoControls({ compact = false, browserDemo = false }: { compact?: boolean; browserDemo?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -70,10 +70,10 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
         <ChevronDown size={16} />
       </span>
     </label>
-    <div className="demo-groups" role="group" aria-label="Jenis skenario">
+    {!browserDemo && <div className="demo-groups" role="group" aria-label="Jenis skenario">
       <button type="button" aria-pressed={group === 'guest'} onClick={() => setGroup('guest')}>Pelanggan</button>
       <button type="button" aria-pressed={group === 'team'} onClick={() => setGroup('team')}>Pengelola</button>
-    </div>
+    </div>}
     <div className="demo-scenarios">
       {scenarios.map(({ title, text, href, Icon }) => <Link className="demo-scenario" key={title} href={href}
         aria-current={pathname === href || (pathname === '/' && href === '/demo/menu/kedai-senja') ? 'page' : undefined}
@@ -82,7 +82,7 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
           choose(business.slug);
           setOpen(false);
           scrollScreen('instant');
-          if (href !== trackingPath) return;
+          if (browserDemo || href !== trackingPath) return;
           try {
             const latest = JSON.parse(localStorage.getItem('menura-orders:' + business.slug) || '[]')[0]?.tracking;
             if (typeof latest === 'string' && /^[\w-]{32}$/.test(latest)) {
@@ -110,7 +110,8 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
       <p>Pilih kedai untuk langsung melihat temanya. Gunakan skenario untuk mencoba alurnya.</p>
     </div>
     {contents}
-    <p className="demo-tip"><ArrowRight size={16} /><span><Link href={'/masuk?demo=staff' + roleQuery} target="_blank" rel="noopener">Buka Dapur di tab lain</Link> untuk melihat pesanan masuk saat menguji pemesanan.</span></p>
+    <p className="demo-tip"><ArrowRight size={16} />{browserDemo ? <span>Pesanan dan status simulasi tersimpan di browser ini.</span>
+      : <span><Link href={'/masuk?demo=staff' + roleQuery} target="_blank" rel="noopener">Buka Dapur di tab lain</Link> untuk melihat pesanan masuk saat menguji pemesanan.</span>}</p>
   </aside>;
 }
 

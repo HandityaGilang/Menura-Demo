@@ -45,3 +45,16 @@
 - The demo business and theme selector now navigates directly to the selected theme. It keeps catalog mode when already browsing a catalog and otherwise opens the demo table. On mobile, the chooser closes to reveal the new theme.
 - Browser verification checks direct navigation from the desktop selector and the mobile drawer without clicking a scenario.
 
+## Vercel deployment diagnostics
+
+- The public deployment returned HTTP 500 at the catalog and HTTP 503 on its database connectivity check. The sign-in page still loaded.
+- Added a Vercel build preflight, Production migrations, opt-in demo seeding, and a public health check that distinguishes missing configuration, connection failure, and an unavailable schema without exposing credentials.
+- The preflight rejected missing and loopback database URLs, and successfully migrated and seeded a fresh local PostgreSQL database. The deployed project still needs its hosted PostgreSQL environment variables and a redeploy.
+
+## Database-free Vercel demo
+
+- Vercel uses browser demo mode when neither PostgreSQL URL is set. Set `MENURA_BROWSER_DEMO=true` to enable it explicitly.
+- Public demo pages render the bundled catalogs. Checkout, payment confirmation, and order status simulation use browser storage. The PostgreSQL-backed staff, owner, admin, and live kitchen flows remain available when the database is configured.
+- The Vercel build command now skips database setup in browser demo mode. Added a browser check that runs against an unreachable database and verifies that the customer flow never makes an API request.
+- The Vercel production build and browser-only checkout check passed locally, including QR rendering and status persistence after refresh. The PostgreSQL-backed browser suite also passed.
+

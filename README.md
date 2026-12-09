@@ -63,6 +63,30 @@ Run `npm start` after building to serve the production build locally. Start it o
 
 ## Deployment
 
+### Vercel
+
+For a presentation without PostgreSQL, set `MENURA_BROWSER_DEMO=true` in Vercel and redeploy. Vercel also chooses this mode automatically when both PostgreSQL URLs are absent. The public catalogs use bundled data. Checkout, payment simulation, and tracking run in the visitor’s browser. The management roles and shared kitchen queue require the PostgreSQL deployment.
+
+For a database-backed deployment, use the configuration below.
+
+Connect a hosted PostgreSQL database to the project and set the following variables for the deployment environment. Keep the connection URLs in Vercel Environment Variables.
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Direct PostgreSQL connection URL from the database provider, used by Prisma Migrate. |
+| `DATABASE_URL_POOLED` | Optional pooled PostgreSQL URL for the app. It must target the same database. |
+| `APP_ORIGIN` | Exact public HTTPS URL of the deployment, without a trailing slash. |
+| `DEMO_MODE` | `true` for a dedicated demo database or `false` for an operational database. |
+| `MENURA_SEED_DEMO` | Set to `true` with `DEMO_MODE=true` to populate an isolated demo database during a Production deployment. Its demo credentials are public. |
+
+The repository sets the Vercel build command. It validates the database configuration, generates Prisma Client, applies migrations for Production, and checks that the application can read the resulting schema before Next.js builds. Preview builds check the schema without writing migrations or demo data. Apply migrations separately to Preview databases before deploying to them.
+
+After updating variables, redeploy. Open `/api/health` on the deployed domain. It returns `{"status":"ok"}` when the connection and required schema are available. A `503` includes a reason for missing configuration, a failed connection, or an unreadable schema. For page errors, match the reference code to the Vercel Runtime Logs. See [Prisma on Vercel](https://www.prisma.io/docs/orm/v7/prisma-client/deployment/serverless/deploy-to-vercel) and [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables).
+
+Bundled catalog images work on Vercel. Persistent owner uploads currently require the Docker deployment with a writable volume.
+
+### Docker and Cloudflare Tunnel
+
 Set `POSTGRES_PASSWORD` to a strong URL-safe secret and `APP_ORIGIN` to the exact public HTTPS origin before launching Compose. The services apply migrations, persist PostgreSQL and images in separate volumes, and bind the web app to loopback.
 
 ```sh

@@ -10,6 +10,7 @@ import {
 import { idr, newRequestKey, type MenuData, type OrderLine, type PaymentMethod, type Product } from '@/lib/shared';
 import { api, Brand, Empty, scrollScreen, Sheet } from './ui';
 import { PaymentPicker } from './payment';
+import { browserOrders, browserTrackingUrl, saveBrowserOrder } from '@/lib/browser-demo';
 
 const categoryIcons = new Set(['coffee', 'drink', 'snack', 'meal', 'grid']);
 type CartItem = OrderLine & { key: string };
@@ -55,7 +56,9 @@ function ProductDialog({ product, onClose, onAdd }: {
   </Sheet>;
 }
 
-export function PublicMenu({ data, invalidTable, demo }: { data: MenuData; invalidTable?: boolean; demo?: boolean }) {
+export function PublicMenu({ data, invalidTable, demo, browserDemo }: {
+  data: MenuData; invalidTable?: boolean; demo?: boolean; browserDemo?: boolean;
+}) {
   const { business, products, categories, promotions, table } = data;
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -71,7 +74,7 @@ export function PublicMenu({ data, invalidTable, demo }: { data: MenuData; inval
   const inFlight = useRef(false);
   const promo = promotions[0];
   const cartKey = 'menura-cart:' + business.slug + ':' + (table?.token || 'catalog');
-  const receiptKey = 'menura-orders:' + business.slug;
+  const receiptKey = (browserDemo ? 'menura-browser-receipts:' : 'menura-orders:') + business.slug;
   const canOrder = business.ordering && Boolean(table);
   const paymentMethod = data.demoPayments ? cart.paymentMethod ?? 'CASH' : 'CASH';
   const waEnabled = business.plan === 'PRO' && business.whatsapp && Boolean(business.phone);
@@ -121,7 +124,15 @@ export function PublicMenu({ data, invalidTable, demo }: { data: MenuData; inval
     setBusy(true);
     setError('');
     try {
-      const result = await api<Receipt>('/api/order', 'POST', {
+      const timestamp = new Date().toISOString();
+      const localOrder = browserDemo ? browserOrders(business.slug).find(entry => entry.id === cart.requestKey) ??
+        saveBrowserOrder(business.slug, {
+          id: cart.requestKey, code: 'DEMO-' + cart.requestKey.slice(0, 8).toUpperCase(),
+          tableLabel: table.label, note: cart.note, status: 'PENDING', paymentMethod, paymentSimulatedAt: null,
+          total, createdAt: timestamp, items: cart.lines.map(({ key: _, ...line }) => line),
+          events: [{ status: 'PENDING', createdAt: timestamp }]
+        }) : null;
+      const result = localOrder ? { code: localOrder.code, tracking: localOrder.id } : await api<Receipt>('/api/order', 'POST', {
         slug: business.slug, tableToken: table.token, requestKey: cart.requestKey, note: cart.note, paymentMethod,
         items: cart.lines.map(item => ({
           productId: item.productId, quantity: item.quantity, variantId: item.variant?.id ?? null,
@@ -135,7 +146,7 @@ export function PublicMenu({ data, invalidTable, demo }: { data: MenuData; inval
       setReceipts(updated);
       setCart({ lines: [], note: '', requestKey: '' });
       setSheet(null);
-      router.push('/pesanan/' + result.tracking + '?baru=1');
+      router.push(browserDemo ? browserTrackingUrl(business.slug, result.tracking) : '/pesanan/' + result.tracking + '?baru=1');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Pesanan gagal dikirim.');
     } finally {
@@ -217,7 +228,7 @@ export function PublicMenu({ data, invalidTable, demo }: { data: MenuData; inval
         </section>}
         {!visible.length && <Empty title="Menu tidak ditemukan" description="Coba kata kunci lain atau pilih kategori berbeda." />}
       </div>
-      <footer className="public-footer"><Brand /><Link href="/masuk">Masuk pengelola <ArrowUpRight size={13} /></Link></footer>
+      <footer className="public-footer"><Brand />{!browserDemo && <Link href="/masuk">Masuk pengelola <ArrowUpRight size={13} /></Link>}</footer>
     </main>
 
     {count > 0 && canAdd && <div className="floating-cart"><button className="primary cart-fab" onClick={() => { setError(''); setSheet('cart'); }}>
@@ -255,10 +266,11 @@ export function PublicMenu({ data, invalidTable, demo }: { data: MenuData; inval
       {business.hours && <p className="inline-icon"><Clock3 size={17} />{business.hours}</p>}
       <p className="inline-icon"><ScanLine size={17} />{table ? 'Anda memesan dari meja ' + table.label : 'Pindai QR di meja untuk memesan.'}</p>
       {demo && <div className="demo-links"><h3>Jelajahi kedai demo lain</h3><Link href="/menu/komorebi">Komorebi <ArrowUpRight size={15} /></Link><Link href="/menu/kantin-ceria">Kantin Ceria <ArrowUpRight size={15} /></Link></div>}
-      <Link className="secondary" href="/masuk">Masuk pengelola <ArrowUpRight size={15} /></Link>
+      {!browserDemo && <Link className="secondary" href="/masuk">Masuk pengelola <ArrowUpRight size={15} /></Link>}
     </Sheet>}
     {sheet === 'orders' && <Sheet title="Pesanan saya" onClose={dismiss}>
-      {receipts.length ? receipts.map(receipt => <Link className="receipt-link" key={receipt.tracking} href={'/pesanan/' + receipt.tracking}>
+      {receipts.length ? receipts.map(receipt => <Link className="receipt-link" key={receipt.tracking}
+        href={browserDemo ? browserTrackingUrl(business.slug, receipt.tracking) : '/pesanan/' + receipt.tracking}>
         <ReceiptText size={20} /><span>#{receipt.code}</span><ArrowUpRight size={17} />
       </Link>) : <Empty title="Belum ada pesanan" description="Pesanan yang dibuat dari perangkat ini akan muncul di sini." />}
     </Sheet>}

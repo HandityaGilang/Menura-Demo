@@ -3,10 +3,12 @@ import { headers } from 'next/headers';
 import { getUser } from '@/lib/auth';
 import { orderQueue, settings } from '@/lib/manage';
 import { Dashboard, type DashboardData } from '@/components/dashboard';
+import { browserDemoEnabled } from '@/lib/demo-mode';
 
 export const metadata = { title: 'Ruang kerja', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 export default async function DashboardPage() {
+  if (browserDemoEnabled()) redirect('/');
   const user = await getUser();
   if (!user) redirect('/masuk');
   const [data, queue, requestHeaders] = await Promise.all([

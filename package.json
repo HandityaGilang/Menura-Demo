@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
+    "build:vercel": "node scripts/prepare-vercel.mjs && npm run build",
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "db:local": "node scripts/local-db.mjs",
