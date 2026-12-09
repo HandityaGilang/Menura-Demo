@@ -1,0 +1,10 @@
+node_modules
+.next
+.menura
+.env
+.env.*
+.git
+test-results
+playwright-report
+*.tsbuildinfo
+

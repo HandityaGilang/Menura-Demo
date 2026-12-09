@@ -1,0 +1,201 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  OWNER
+  STAFF
+}
+
+enum Template {
+  EDITORIAL
+  JAPANESE
+  PLAYFUL
+}
+
+enum Plan {
+  BASIC
+  PRO
+}
+
+enum Status {
+  PENDING
+  ACCEPTED
+  PREPARING
+  READY
+  SERVED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  QRIS
+  VIRTUAL_ACCOUNT
+  EWALLET
+}
+
+model Business {
+  id          String     @id @default(uuid())
+  slug        String     @unique
+  name        String
+  tagline     String     @default("")
+  location    String     @default("")
+  hours       String     @default("")
+  cover       String     @default("/assets/food/cover.webp")
+  logo        String     @default("/assets/brand/senja.svg")
+  accent      String     @default("#da603f")
+  template    Template   @default(EDITORIAL)
+  active      Boolean    @default(true)
+  plan        Plan       @default(BASIC)
+  ordering    Boolean    @default(false)
+  whatsapp    Boolean    @default(false)
+  phone       String     @default("")
+  reports     Boolean    @default(false)
+  updatedAt   DateTime   @updatedAt
+  categories  Category[]
+  products    Product[]
+  tables      DiningTable[]
+  users       User[]
+  orders      Order[]
+  promotions  Promotion[]
+  uploads     Media[]
+  audits      Audit[]
+}
+
+model Category {
+  id          String @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  name        String
+  icon        String
+  position    Int @default(0)
+  products    Product[]
+  @@unique([businessId, id])
+  @@unique([businessId, name])
+}
+
+model Product {
+  id          String @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  categoryId  String
+  category    Category @relation(fields: [businessId, categoryId], references: [businessId, id])
+  name        String
+  description String
+  image       String
+  price       Int
+  featured    Boolean @default(false)
+  available   Boolean @default(true)
+  archived    Boolean @default(false)
+  variants    Json @default("[]")
+  toppings    Json @default("[]")
+  @@index([businessId, archived])
+}
+
+model Promotion {
+  id          String @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  title       String
+  description String
+  image       String
+  active      Boolean @default(true)
+  @@index([businessId, active])
+}
+
+model DiningTable {
+  id          String @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  label       String
+  token       String @unique
+  active      Boolean @default(true)
+  orders      Order[]
+  @@unique([businessId, id])
+  @@unique([businessId, label])
+}
+
+model User {
+  id          String @id @default(uuid())
+  businessId  String?
+  business    Business? @relation(fields: [businessId], references: [id])
+  email       String @unique
+  name        String
+  password    String
+  role        Role
+  active      Boolean @default(true)
+  sessions    Session[]
+  audits      Audit[]
+}
+
+model Session {
+  tokenHash   String @id
+  userId      String
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  @@index([userId])
+}
+
+model Order {
+  id          String @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  tableId     String
+  table       DiningTable @relation(fields: [businessId, tableId], references: [businessId, id])
+  tableLabel  String
+  code        String @unique
+  tracking    String @unique
+  requestKey  String
+  status      Status @default(PENDING)
+  paymentMethod PaymentMethod @default(CASH)
+  paymentSimulatedAt DateTime?
+  items       Json
+  total       Int
+  note        String @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  events      OrderEvent[]
+  @@unique([businessId, tableId, requestKey])
+  @@index([businessId, createdAt])
+}
+
+model OrderEvent {
+  id          String @id @default(uuid())
+  orderId     String
+  order       Order @relation(fields: [orderId], references: [id])
+  status      Status
+  createdAt   DateTime @default(now())
+  @@index([orderId, createdAt])
+}
+
+model Audit {
+  id          String @id @default(uuid())
+  businessId  String?
+  business    Business? @relation(fields: [businessId], references: [id])
+  actorId     String?
+  actor       User? @relation(fields: [actorId], references: [id])
+  action      String
+  target      String
+  createdAt   DateTime @default(now())
+  @@index([businessId, createdAt])
+}
+
+model Media {
+  id          String @id
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model LoginAttempt {
+  key         String @id
+  count       Int @default(1)
+  windowEnd   DateTime
+}
+

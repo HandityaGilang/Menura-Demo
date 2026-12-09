@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: menura
+      POSTGRES_USER: menura
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a URL-safe PostgreSQL password}
+      TZ: Asia/Jakarta
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U menura -d menura"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  migrate:
+    build:
+      context: .
+      target: migrations
+    environment:
+      DATABASE_URL: postgresql://menura:${POSTGRES_PASSWORD}@db:5432/menura
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://menura:${POSTGRES_PASSWORD}@db:5432/menura
+      APP_ORIGIN: ${APP_ORIGIN:?Set the browser-facing origin}
+      DEMO_MODE: "false"
+      TRUST_CLOUDFLARE: ${TRUST_CLOUDFLARE:-false}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+volumes:
+  database:
+  uploads:
+
